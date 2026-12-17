@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Movie Magic{% endblock %}
+
+{% block head_extra %}
+<style>
+  .tabs { display: flex; gap: 0.6rem; margin-bottom: 1.25rem; }
+  .tab-btn {
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .booking-list { display: grid; gap: 1rem; }
+  .booking-card {
+    padding: 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+  <div>
+    <h1 style="font-size:1.6rem;">My Bookings</h1>
+    <p style="color:var(--muted);font-size:0.9rem;">View digital QR tickets or cancel upcoming bookings up to 2 hours before showtime.</p>
+  </div>
+  <a href="{{ url_for('home') }}" class="btn btn-primary btn-sm">Book Another Movie</a>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('upcoming', this)">Upcoming ({{ upcoming|length }})</button>
+  <button class="tab-btn" onclick="showTab('previous', this)">Previous &amp; Cancelled ({{ previous|length }})</button>
+</div>
+
+<div id="tab-upcoming" class="booking-list">
+  {% if not upcoming %}
+    <div class="card" style="padding:2rem;text-align:center;">
+      <p style="color:var(--muted);margin-bottom:1rem;">No upcoming bookings yet.</p>
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Browse Movies</a>
+    </div>
+  {% else %}
+    {% for b in upcoming %}
+      <article class="card booking-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
+            <span class="badge badge-green">{{ b.status }}</span>
+            <code style="font-size:0.82rem;color:var(--muted);">{{ b.booking_id }}</code>
+          </div>
+          <h2 style="font-size:1.2rem;">{{ b.movie_title }}</h2>
+          <p style="font-size:0.88rem;color:var(--muted);">
+            {{ b.theatre_name }} ({{ b.theatre_city }}) &bull; {{ b.show_date }} at {{ b.show_time }}
+          </p>
+          <p style="font-size:0.88rem;margin-top:0.25rem;">
+            Seats: <strong style="color:#fcd34d;">{{ b.seats|join(', ') }}</strong> &bull;
+            Total: <strong>₹{{ "%.2f"|format(b.total_amount) }}</strong>
+          </p>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;">
+          <a href="{{ url_for('view_ticket', booking_id=b.booking_id) }}" class="btn btn-primary btn-sm">View QR Ticket</a>
+          {% if b.cancellable %}
+            <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel booking {{ b.booking_id }}?');">
+              <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
+            </form>
+          {% else %}
+            <span class="badge badge-slate" title="{{ b.cancel_reason }}">Cancellation Locked</span>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  {% endif %}
+</div>
+
+<div id="tab-previous" class="booking-list" style="display:none;">
+  {% if not previous %}
+    <div class="card" style="padding:2rem;text-align:center;">
+      <p style="color:var(--muted);">No past or cancelled bookings.</p>
+    </div>
+  {% else %}
+    {% for b in previous %}
+      <article class="card booking-card">
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
+            <span class="badge {% if b.status == 'CONFIRMED' %}badge-slate{% else %}badge-red{% endif %}">{{ b.status }}</span>
+            <code style="font-size:0.82rem;color:var(--muted);">{{ b.booking_id }}</code>
+          </div>
+          <h2 style="font-size:1.15rem;">{{ b.movie_title }}</h2>
+          <p style="font-size:0.88rem;color:var(--muted);">
+            {{ b.theatre_name }} &bull; {{ b.show_date }} at {{ b.show_time }} &bull; Seats: {{ b.seats|join(', ') }}
+          </p>
+        </div>
+        <a href="{{ url_for('view_ticket', booking_id=b.booking_id) }}" class="btn btn-secondary btn-sm">View Details</a>
+      </article>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function showTab(tab, btn) {
+    document.getElementById("tab-upcoming").style.display = tab === "upcoming" ? "grid" : "none";
+    document.getElementById("tab-previous").style.display = tab === "previous" ? "grid" : "none";
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,446 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Movie Magic{% endblock %}
+
+{% block head_extra %}
+<style>
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card { padding: 1.1rem; }
+  .stat-val { font-size: 1.65rem; font-weight: 800; color: #fcd34d; }
+  .stat-lbl { font-size: 0.82rem; color: var(--muted); }
+
+  .admin-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .atab-btn {
+    padding: 0.55rem 1rem;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+  .atab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .apane { display: none; }
+  .apane.active { display: block; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.87rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.7rem 0.65rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .seat-chip {
+    display: inline-block;
+    padding: 0.25rem 0.45rem;
+    margin: 0.18rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+  }
+  .seat-chip.AVAILABLE { background: #16a34a; color: #fff; }
+  .seat-chip.BLOCKED { background: #f59e0b; color: #090d16; }
+  .seat-chip.BOOKED { background: #475569; color: #e2e8f0; }
+
+  @media (max-width: 960px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+  <div>
+    <span class="badge badge-gold">ADMINISTRATION PORTAL</span>
+    <h1 style="font-size:1.65rem;margin-top:0.25rem;">Movie Magic Control Center</h1>
+  </div>
+  <div style="font-size:0.84rem;color:var(--muted);">
+    AWS Backend: <strong style="color:#86efac;">{{ aws_info.mode }}</strong>
+  </div>
+</div>
+
+<!-- KPI Stats -->
+<section class="stats-grid">
+  <div class="card stat-card"><div class="stat-val">₹{{ "%.0f"|format(stats.total_revenue) }}</div><div class="stat-lbl">Confirmed Revenue (Demo)</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_tickets }}</div><div class="stat-lbl">Tickets Booked</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.confirmed_bookings }} / {{ stats.total_bookings }}</div><div class="stat-lbl">Confirmed / Total Bookings</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_movies }}</div><div class="stat-lbl">Active Movies</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_shows }}</div><div class="stat-lbl">Scheduled Shows</div></div>
+  <div class="card stat-card"><div class="stat-val">{{ stats.total_users }}</div><div class="stat-lbl">Registered Users</div></div>
+</section>
+
+<!-- Tabs -->
+<div class="admin-tabs">
+  <button class="atab-btn active" onclick="openAdminTab('movies', this)">Movies &amp; Posters</button>
+  <button class="atab-btn" onclick="openAdminTab('theatres', this)">Theatres &amp; Showtimes</button>
+  <button class="atab-btn" onclick="openAdminTab('seats', this)">Manage Seats</button>
+  <button class="atab-btn" onclick="openAdminTab('bookings', this)">All Bookings</button>
+  <button class="atab-btn" onclick="openAdminTab('users', this)">Users &amp; AWS Logs</button>
+</div>
+
+<!-- TAB 1: MOVIES -->
+<div id="apane-movies" class="apane active">
+  <div class="two-col">
+    <section class="card" style="padding:1.35rem;">
+      <h2 id="movie-form-title" style="font-size:1.15rem;margin-bottom:1rem;">Add / Edit Movie</h2>
+      <form method="POST" action="{{ url_for('admin_save_movie') }}" enctype="multipart/form-data">
+        <input type="hidden" name="movie_id" id="m-id" value="" />
+        <div class="form-group">
+          <label>Movie Title</label>
+          <input type="text" name="title" id="m-title" class="form-control" required placeholder="e.g. Vrushakarma" />
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" id="m-desc" class="form-control" rows="3" required></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Genre</label>
+            <input type="text" name="genre" id="m-genre" class="form-control" value="Action / Drama" required />
+          </div>
+          <div class="form-group">
+            <label>Language</label>
+            <input type="text" name="language" id="m-lang" class="form-control" value="Telugu" required />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Duration</label>
+            <input type="text" name="duration" id="m-dur" class="form-control" value="2h 30m" required />
+          </div>
+          <div class="form-group">
+            <label>Rating (0-10)</label>
+            <input type="number" step="0.1" min="1" max="10" name="rating" id="m-rate" class="form-control" value="8.8" required />
+          </div>
+          <div class="form-group">
+            <label>Section</label>
+            <select name="section" id="m-sec" class="form-control">
+              <option value="Trending">Trending</option>
+              <option value="Latest">Latest</option>
+              <option value="Recommended">Recommended</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Release Date</label>
+            <input type="date" name="release_date" id="m-date" class="form-control" value="2026-12-17" />
+          </div>
+          <div class="form-group">
+            <label>Trailer URL</label>
+            <input type="url" name="trailer_url" id="m-trailer" class="form-control" placeholder="https://youtube.com/..." />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Upload Poster Image (Optional — stored without static/ folder)</label>
+          <input type="file" name="poster_file" accept="image/*" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Or Poster Image URL (Optional)</label>
+          <input type="text" name="poster_url" id="m-poster" class="form-control" placeholder="Leave blank to auto-generate SVG poster" />
+        </div>
+        <div style="display:flex;gap:0.6rem;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Save Movie</button>
+          <button type="button" class="btn btn-secondary" onclick="resetMovieForm()">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" style="padding:1.35rem;">
+      <h2 style="font-size:1.15rem;margin-bottom:1rem;">Movie Catalog ({{ movies|length }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poster</th><th>Movie</th><th>Lang / Section</th><th>Rating</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for m in movies %}
+              <tr>
+                <td><img src="{{ m.poster }}" alt="{{ m.title }}" style="width:42px;height:56px;object-fit:cover;border-radius:6px;" /></td>
+                <td>
+                  <strong>{{ m.title }}</strong><br/>
+                  <small style="color:var(--muted);">{{ m.genre }} &bull; {{ m.duration }}</small>
+                </td>
+                <td>{{ m.language }}<br/><span class="badge badge-slate">{{ m.section }}</span></td>
+                <td>&#9733; {{ m.rating }}</td>
+                <td>
+                  <div style="display:flex;gap:0.4rem;">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      data-movie='{{ m|tojson|forceescape }}'
+                      onclick="editMovie(this)">Edit</button>
+                    <form method="POST" action="{{ url_for('admin_delete_movie', movie_id=m.movie_id) }}" onsubmit="return confirm('Delete {{ m.title }}?');">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- TAB 2: THEATRES & SHOWS -->
+<div id="apane-theatres" class="apane">
+  <div class="two-col" style="margin-bottom:1.25rem;">
+    <section class="card" style="padding:1.35rem;">
+      <h2 style="font-size:1.15rem;margin-bottom:1rem;">Add Theatre &amp; Screen</h2>
+      <form method="POST" action="{{ url_for('admin_add_theatre') }}">
+        <div class="form-group">
+          <label>Theatre Name</label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. AAA Cinemas" />
+        </div>
+        <div class="form-group">
+          <label>City</label>
+          <select name="city" class="form-control">
+            {% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Address</label>
+          <input type="text" name="address" class="form-control" required placeholder="Ameerpet, Hyderabad" />
+        </div>
+        <div class="form-group">
+          <label>Initial Screen Name</label>
+          <input type="text" name="screen_name" class="form-control" value="Screen 1 (Dolby Atmos)" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Add Theatre</button>
+      </form>
+    </section>
+
+    <section class="card" style="padding:1.35rem;">
+      <h2 style="font-size:1.15rem;margin-bottom:1rem;">Add Showtime &amp; Set Prices</h2>
+      <form method="POST" action="{{ url_for('admin_add_show') }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Movie</label>
+            <select name="movie_id" class="form-control">
+              {% for m in movies %}<option value="{{ m.movie_id }}">{{ m.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Theatre</label>
+            <select name="theatre_id" class="form-control">
+              {% for t in theatres %}<option value="{{ t.theatre_id }}">{{ t.name }} ({{ t.city }})</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+          <div class="form-group">
+            <label>Show Date</label>
+            <input type="date" name="show_date" class="form-control" value="2026-12-17" required />
+          </div>
+          <div class="form-group">
+            <label>Showtime</label>
+            <input type="text" name="show_time" class="form-control" value="06:30 PM" required />
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;">
+          <div class="form-group"><label>Silver (₹)</label><input type="number" name="price_silver" class="form-control" value="160" required /></div>
+          <div class="form-group"><label>Gold (₹)</label><input type="number" name="price_gold" class="form-control" value="240" required /></div>
+          <div class="form-group"><label>Platinum (₹)</label><input type="number" name="price_platinum" class="form-control" value="350" required /></div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Create Showtime &amp; 60 Seats</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="card" style="padding:1.35rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">Scheduled Showtimes &amp; Ticket Pricing</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Show ID</th><th>Movie</th><th>Theatre / Screen</th><th>Date &amp; Time</th><th>Update Silver / Gold / Plat Prices</th></tr>
+        </thead>
+        <tbody>
+          {% for sh in shows %}
+            <tr>
+              <td><code>{{ sh.show_id }}</code></td>
+              <td><strong>{{ sh.movie_title }}</strong></td>
+              <td>{{ sh.theatre_name }}<br/><small style="color:var(--muted);">{{ sh.screen_name }}</small></td>
+              <td>{{ sh.show_date }}<br/><strong>{{ sh.show_time }}</strong></td>
+              <td>
+                <form method="POST" action="{{ url_for('admin_update_prices', show_id=sh.show_id) }}" style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+                  <input type="number" name="price_silver" value="{{ sh.prices.Silver|int }}" class="form-control" style="width:78px;padding:0.35rem;" title="Silver" />
+                  <input type="number" name="price_gold" value="{{ sh.prices.Gold|int }}" class="form-control" style="width:78px;padding:0.35rem;" title="Gold" />
+                  <input type="number" name="price_platinum" value="{{ sh.prices.Platinum|int }}" class="form-control" style="width:78px;padding:0.35rem;" title="Platinum" />
+                  <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- TAB 3: SEAT MANAGEMENT -->
+<div id="apane-seats" class="apane">
+  <section class="card" style="padding:1.35rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:0.5rem;">Manage Available Seats</h2>
+    <p style="font-size:0.86rem;color:var(--muted);margin-bottom:1rem;">
+      Click any <span class="badge badge-green">Green (Available)</span> or <span class="badge badge-gold">Yellow (Blocked)</span> seat to toggle maintenance lock. Grey seats are booked (click to release if needed).
+    </p>
+
+    {% for sh in shows[:6] %}
+      <div style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+          <strong>{{ sh.movie_title }} &mdash; {{ sh.theatre_name }} ({{ sh.show_date }} {{ sh.show_time }})</strong>
+          <span style="font-size:0.82rem;color:var(--muted);">
+            Avail: {{ sh.available_count }} | Booked: {{ sh.booked_count }} | Blocked: {{ sh.blocked_count }}
+          </span>
+        </div>
+        <div>
+          {% for s in sh.seats %}
+            <form method="POST" action="{{ url_for('admin_toggle_seat', show_id=sh.show_id) }}" style="display:inline;">
+              <input type="hidden" name="seat_id" value="{{ s.seat_id }}" />
+              <input type="hidden" name="action" value="{{ 'release' if s.status == 'BOOKED' else 'toggle' }}" />
+              <button type="submit" class="seat-chip {{ s.status }}" title="{{ s.seat_id }} ({{ s.category }} - {{ s.status }})">{{ s.seat_id }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+
+<!-- TAB 4: ALL BOOKINGS -->
+<div id="apane-bookings" class="apane">
+  <section class="card" style="padding:1.35rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">All Bookings ({{ bookings|length }})</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Booking ID</th><th>Customer</th><th>Movie &amp; Theatre</th><th>Show</th><th>Seats</th><th>Total</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td><code>{{ b.booking_id }}</code></td>
+              <td>{{ b.user_name }}<br/><small style="color:var(--muted);">{{ b.user_email }}</small></td>
+              <td><strong>{{ b.movie_title }}</strong><br/><small style="color:var(--muted);">{{ b.theatre_name }}</small></td>
+              <td>{{ b.show_date }} {{ b.show_time }}</td>
+              <td>{{ b.seats|join(', ') }}</td>
+              <td>₹{{ "%.2f"|format(b.total_amount) }}</td>
+              <td><span class="badge {% if b.status == 'CONFIRMED' %}badge-green{% else %}badge-red{% endif %}">{{ b.status }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);">No bookings recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- TAB 5: USERS & AWS LOGS -->
+<div id="apane-users" class="apane">
+  <div class="two-col">
+    <section class="card" style="padding:1.35rem;">
+      <h2 style="font-size:1.15rem;margin-bottom:1rem;">Registered Users ({{ users|length }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>City</th><th>Role</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+              <tr>
+                <td><code>{{ u.user_id }}</code></td>
+                <td>{{ u.name }}</td>
+                <td>{{ u.email }}</td>
+                <td>{{ u.city }}</td>
+                <td><span class="badge {% if u.role == 'admin' %}badge-gold{% else %}badge-slate{% endif %}">{{ u.role }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" style="padding:1.35rem;">
+      <h2 style="font-size:1.15rem;margin-bottom:0.75rem;">AWS Services &amp; SNS Notification Log</h2>
+      <div style="font-size:0.84rem;color:#cbd5e1;margin-bottom:1rem;padding:0.75rem;background:var(--bg-elevated);border-radius:10px;">
+        <strong>9 DynamoDB Tables Connected:</strong><br/>
+        <code>{{ tables.values()|join(', ') }}</code>
+      </div>
+      <div style="display:grid;gap:0.6rem;max-height:320px;overflow-y:auto;">
+        {% for log in sns_logs %}
+          <div style="padding:0.65rem;border-radius:8px;background:var(--bg-elevated);border:1px solid var(--border);font-size:0.82rem;">
+            <div style="display:flex;justify-content:space-between;color:#fcd34d;">
+              <strong>{{ log.subject }}</strong>
+              <span>{{ log.timestamp }}</span>
+            </div>
+            <div style="color:#cbd5e1;margin-top:0.2rem;">{{ log.message }}</div>
+          </div>
+        {% else %}
+          <p style="color:var(--muted);font-size:0.86rem;">No SNS events dispatched yet in this session.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openAdminTab(name, btn) {
+    document.querySelectorAll(".apane").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".atab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("apane-" + name).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function editMovie(btn) {
+    const m = JSON.parse(btn.dataset.movie);
+    document.getElementById("movie-form-title").textContent = "Edit Movie: " + m.title;
+    document.getElementById("m-id").value = m.movie_id;
+    document.getElementById("m-title").value = m.title;
+    document.getElementById("m-desc").value = m.description;
+    document.getElementById("m-genre").value = m.genre;
+    document.getElementById("m-lang").value = m.language;
+    document.getElementById("m-dur").value = m.duration;
+    document.getElementById("m-rate").value = m.rating;
+    document.getElementById("m-sec").value = m.section || "Latest";
+    document.getElementById("m-date").value = m.release_date || "2026-12-17";
+    document.getElementById("m-trailer").value = m.trailer_url || "";
+    document.getElementById("m-poster").value = "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetMovieForm() {
+    document.getElementById("movie-form-title").textContent = "Add / Edit Movie";
+    document.getElementById("m-id").value = "";
+    document.getElementById("m-title").value = "";
+    document.getElementById("m-desc").value = "";
+  }
+</script>
+{% endblock %}

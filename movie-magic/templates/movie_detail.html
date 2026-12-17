@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} — Movie Magic{% endblock %}
+
+{% block head_extra %}
+<style>
+  .detail-card {
+    display: grid;
+    grid-template-columns: 310px 1fr;
+    gap: 2rem;
+    padding: 1.75rem;
+    align-items: start;
+  }
+  .detail-poster {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    aspect-ratio: 5 / 7;
+    background: #090d16;
+  }
+  .detail-poster img { width: 100%; height: 100%; object-fit: cover; }
+  .specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin: 1rem 0 1.25rem;
+  }
+  .spec-item {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    padding: 0.45rem 0.85rem;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+  }
+  @media (max-width: 780px) {
+    .detail-card { grid-template-columns: 1fr; }
+    .detail-poster { max-width: 280px; margin: 0 auto; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1rem;">
+  <a href="{{ url_for('home') }}" class="btn btn-secondary btn-sm">&larr; Back to Movies</a>
+</div>
+
+<section class="card detail-card">
+  <div class="detail-poster">
+    <img src="{{ movie.poster }}" alt="{{ movie.title }}" />
+  </div>
+  <div>
+    <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.5rem;">
+      <span class="badge badge-gold">&#9733; {{ movie.rating }}/10</span>
+      <span class="badge badge-red">{{ movie.section or 'Now Showing' }}</span>
+      <span class="badge badge-slate">{{ movie.language }}</span>
+    </div>
+
+    <h1 style="font-size:clamp(1.7rem,3vw,2.4rem);margin-bottom:0.65rem;">{{ movie.title }}</h1>
+    <p style="color:#cbd5e1;font-size:1rem;max-width:65ch;">{{ movie.description }}</p>
+
+    <div class="specs">
+      <div class="spec-item"><strong>Genre:</strong> {{ movie.genre }}</div>
+      <div class="spec-item"><strong>Duration:</strong> {{ movie.duration }}</div>
+      <div class="spec-item"><strong>Release Date:</strong> {{ movie.release_date }}</div>
+      <div class="spec-item"><strong>Language:</strong> {{ movie.language }}</div>
+      <div class="spec-item"><strong>Active Shows:</strong> {{ show_count }}</div>
+    </div>
+
+    <div style="display:flex;gap:0.85rem;flex-wrap:wrap;margin-top:1.5rem;">
+      <a href="{{ url_for('select_theatre', movie_id=movie.movie_id) }}" class="btn btn-primary">
+        Book Tickets
+      </a>
+      {% if movie.trailer_url %}
+        <a href="{{ movie.trailer_url }}" target="_blank" rel="noopener" class="btn btn-secondary">
+          &#9654; Watch Trailer
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

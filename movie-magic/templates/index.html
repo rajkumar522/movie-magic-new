@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic — Book Telugu &amp; Blockbuster Movies{% endblock %}
+
+{% block head_extra %}
+<style>
+  .hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    padding: 2.25rem;
+    margin-bottom: 1.75rem;
+    background: linear-gradient(125deg, rgba(225, 29, 72, 0.25), rgba(15, 23, 42, 0.96) 58%, rgba(245, 158, 11, 0.2));
+    border: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 1.5rem;
+    align-items: center;
+  }
+  .hero h1 { font-size: clamp(1.7rem, 3.2vw, 2.6rem); line-height: 1.15; margin-bottom: 0.75rem; }
+  .hero p { color: #cbd5e1; max-width: 58ch; margin-bottom: 1.25rem; }
+
+  .search-panel {
+    padding: 1.1rem;
+    margin-bottom: 2rem;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 0.75rem;
+    align-items: end;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2rem 0 1rem;
+    gap: 1rem;
+  }
+  .section-head h2 {
+    font-size: 1.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-pill {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(225, 29, 72, 0.16);
+    color: #fda4af;
+  }
+
+  .movie-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+    gap: 1.25rem;
+  }
+  .movie-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.22s ease, border-color 0.22s ease;
+  }
+  .movie-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(244, 63, 94, 0.5);
+  }
+  .poster-wrap {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    background: #090d16;
+    overflow: hidden;
+  }
+  .poster-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rating-chip {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(8, 11, 20, 0.88);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    color: #fcd34d;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 8px;
+  }
+  .movie-body {
+    padding: 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1;
+  }
+  .movie-title { font-size: 1.05rem; font-weight: 700; }
+  .movie-meta { font-size: 0.82rem; color: var(--muted); }
+  .movie-actions {
+    margin-top: auto;
+    padding-top: 0.65rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .category-pills {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .cat-pill {
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border);
+    font-size: 0.84rem;
+    color: #cbd5e1;
+  }
+  .cat-pill.active, .cat-pill:hover {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 1.5rem; }
+    .search-panel { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .search-panel { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="badge badge-gold" style="margin-bottom:0.85rem;">NOW SHOWING IN {{ active_city|upper }}</span>
+    <h1>Experience Cinema Like Never Before with Movie Magic</h1>
+    <p>
+      Book instant tickets for top Telugu cinema hits including <strong>Vrushakarma</strong>,
+      <strong>Idupu Kayitham</strong>, <strong>Aakasamlo Oka Tara</strong>, <strong>Alias Rukmini</strong>,
+      and grand Telugu-dubbed spectacles <strong>Avengers: Doomsday</strong> &amp; <strong>Ramayana</strong>.
+    </p>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <a href="#now-showing" class="btn btn-primary">Explore Movies</a>
+      {% if not current_user %}
+        <a href="{{ url_for('signup') }}" class="btn btn-secondary">Create Free Account</a>
+      {% else %}
+        <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary">View My Tickets</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card" style="padding:1.25rem;background:rgba(15,23,42,0.8);">
+    <h3 style="font-size:1rem;margin-bottom:0.75rem;color:#fcd34d;">Smart Booking Highlights</h3>
+    <ul style="list-style:none;display:grid;gap:0.55rem;font-size:0.9rem;color:#cbd5e1;">
+      <li>&#10003; Real-time Silver, Gold &amp; Platinum seat selection</li>
+      <li>&#10003; Atomic duplicate-seat protection via DynamoDB</li>
+      <li>&#10003; Instant QR Digital Tickets &amp; Amazon SNS alerts</li>
+      <li>&#10003; Easy cancellation up to 2 hours before showtime</li>
+    </ul>
+  </div>
+</section>
+
+<!-- Search & Filter Bar -->
+<form method="GET" action="{{ url_for('home') }}" class="card search-panel">
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="search-q">Search Movie or Genre</label>
+    <input id="search-q" type="text" name="q" value="{{ query }}" placeholder="e.g. Vrushakarma, Ramayana, Action..." class="form-control" />
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="filter-city">Location</label>
+    <select id="filter-city" name="city" class="form-control">
+      <option value="All Cities" {% if active_city == 'All Cities' %}selected{% endif %}>All Cities</option>
+      {% for c in cities %}
+        <option value="{{ c }}" {% if active_city == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="filter-lang">Language</label>
+    <select id="filter-lang" name="language" class="form-control">
+      <option value="All">All Languages</option>
+      {% for lang in languages %}
+        <option value="{{ lang }}" {% if lang_filter == lang %}selected{% endif %}>{{ lang }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin-bottom:0;">
+    <label for="filter-genre">Genre</label>
+    <select id="filter-genre" name="genre" class="form-control">
+      <option value="All">All Genres</option>
+      {% for g in genres %}
+        <option value="{{ g }}" {% if genre_filter == g %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('home') }}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+<!-- Quick Category Pills -->
+<div class="category-pills">
+  <a href="{{ url_for('home') }}" class="cat-pill {% if genre_filter == 'All' and lang_filter == 'All' %}active{% endif %}">All Movies</a>
+  <a href="{{ url_for('home', language='Telugu') }}" class="cat-pill {% if lang_filter == 'Telugu' %}active{% endif %}">Telugu Originals</a>
+  <a href="{{ url_for('home', language='Telugu (Dubbed)') }}" class="cat-pill {% if lang_filter == 'Telugu (Dubbed)' %}active{% endif %}">Telugu Dubbed</a>
+  {% for g in genres %}
+    <a href="{{ url_for('home', genre=g) }}" class="cat-pill {% if genre_filter == g %}active{% endif %}">{{ g }}</a>
+  {% endfor %}
+</div>
+
+{% macro render_movie_card(m) %}
+<article class="movie-card">
+  <a href="{{ url_for('movie_detail', movie_id=m.movie_id) }}" class="poster-wrap">
+    <img src="{{ m.poster }}" alt="{{ m.title }} Poster" loading="lazy" />
+    <span class="rating-chip">&#9733; {{ m.rating }}/10</span>
+  </a>
+  <div class="movie-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+      <span class="badge badge-slate">{{ m.language }}</span>
+      <span style="font-size:0.78rem;color:var(--muted);">{{ m.duration }}</span>
+    </div>
+    <h3 class="movie-title">{{ m.title }}</h3>
+    <div class="movie-meta">{{ m.genre }}</div>
+    <div class="movie-actions">
+      <a href="{{ url_for('movie_detail', movie_id=m.movie_id) }}" class="btn btn-secondary btn-sm">Details</a>
+      <a href="{{ url_for('select_theatre', movie_id=m.movie_id) }}" class="btn btn-primary btn-sm">Book</a>
+    </div>
+  </div>
+</article>
+{% endmacro %}
+
+<div id="now-showing">
+  {% if not movies %}
+    <div class="card" style="padding:2.5rem;text-align:center;">
+      <h3 style="margin-bottom:0.5rem;">No movies match your current filters</h3>
+      <p style="color:var(--muted);margin-bottom:1rem;">Try switching city to "All Cities" or clearing search filters.</p>
+      <a href="{{ url_for('home', city='All Cities') }}" class="btn btn-primary">Show All Movies</a>
+    </div>
+  {% else %}
+    {% if trending %}
+      <div class="section-head">
+        <h2>Trending Movies <span class="section-pill">Hot</span></h2>
+      </div>
+      <div class="movie-grid">
+        {% for m in trending %}{{ render_movie_card(m) }}{% endfor %}
+      </div>
+    {% endif %}
+
+    {% if latest %}
+      <div class="section-head">
+        <h2>Latest Releases <span class="section-pill">New</span></h2>
+      </div>
+      <div class="movie-grid">
+        {% for m in latest %}{{ render_movie_card(m) }}{% endfor %}
+      </div>
+    {% endif %}
+
+    {% if recommended %}
+      <div class="section-head">
+        <h2>Recommended For You <span class="section-pill">Top Rated</span></h2>
+      </div>
+      <div class="movie-grid">
+        {% for m in recommended %}{{ render_movie_card(m) }}{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="section-head">
+      <h2>All Movies ({{ movies|length }})</h2>
+    </div>
+    <div class="movie-grid">
+      {% for m in movies %}{{ render_movie_card(m) }}{% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

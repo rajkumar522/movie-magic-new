@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}
+  {% if mode == 'signup' %}Sign Up — Movie Magic
+  {% elif mode == 'forgot' %}Forgot Password — Movie Magic
+  {% elif mode == 'profile' %}My Profile — Movie Magic
+  {% else %}Login — Movie Magic{% endif %}
+{% endblock %}
+
+{% block head_extra %}
+<style>
+  .auth-wrap {
+    max-width: 470px;
+    margin: 2rem auto;
+    padding: 2rem;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    background: var(--bg-elevated);
+    padding: 0.35rem;
+    border-radius: 10px;
+  }
+  .auth-tab {
+    text-align: center;
+    padding: 0.55rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .auth-tab.active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .demo-box {
+    margin-top: 1.25rem;
+    padding: 0.85rem;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px dashed rgba(56, 189, 248, 0.35);
+    font-size: 0.84rem;
+    color: #bae6fd;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card auth-wrap">
+  {% if mode in ('login', 'signup') %}
+    <div class="auth-tabs">
+      <a href="{{ url_for('login') }}" class="auth-tab {% if mode == 'login' %}active{% endif %}">Login</a>
+      <a href="{{ url_for('signup') }}" class="auth-tab {% if mode == 'signup' %}active{% endif %}">Sign Up</a>
+    </div>
+  {% endif %}
+
+  {% if mode == 'login' %}
+    <h1 style="font-size:1.45rem;margin-bottom:0.35rem;">Welcome Back</h1>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.25rem;">Sign in with your Movie Magic email &amp; password.</p>
+    <form method="POST" action="{{ url_for('login', next=request.args.get('next', '')) }}">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" name="email" id="login-email" class="form-control" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" id="login-pass" class="form-control" required placeholder="Enter password" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.1rem;font-size:0.86rem;">
+        <a href="{{ url_for('forgot_password') }}" style="color:#fda4af;">Forgot password?</a>
+        <a href="{{ url_for('admin_login') }}" style="color:var(--muted);">Admin Login &rarr;</a>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Login to Movie Magic</button>
+    </form>
+    <div class="demo-box">
+      <strong>Demo Customer:</strong> <code>user@moviemagic.com</code> / <code>User@123</code>
+      <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" onclick="fillDemo()">Auto-fill</button>
+    </div>
+
+  {% elif mode == 'signup' %}
+    <h1 style="font-size:1.45rem;margin-bottom:0.35rem;">Create Your Account</h1>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.25rem;">Book tickets faster and get instant QR passes.</p>
+    <form method="POST" action="{{ url_for('signup') }}">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="name" class="form-control" required placeholder="e.g. Karthikeya Sharma" />
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" name="email" class="form-control" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="text" name="phone" class="form-control" placeholder="+91 98765 43210" />
+      </div>
+      <div class="form-group">
+        <label>Preferred City</label>
+        <select name="city" class="form-control">
+          {% for c in cities %}
+            <option value="{{ c }}">{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Password (min 6 characters)</label>
+        <input type="password" name="password" class="form-control" required minlength="6" placeholder="Create strong password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Create Account</button>
+    </form>
+
+  {% elif mode == 'forgot' %}
+    <h1 style="font-size:1.45rem;margin-bottom:0.35rem;">Reset Your Password</h1>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.25rem;">
+      Enter your registered email to receive a reset code via Amazon SNS.
+    </p>
+    {% if step == 'request' %}
+      <form method="POST" action="{{ url_for('forgot_password') }}">
+        <input type="hidden" name="action" value="send_code" />
+        <div class="form-group">
+          <label>Registered Email</label>
+          <input type="email" name="email" class="form-control" required placeholder="user@moviemagic.com" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Send Verification Code</button>
+      </form>
+    {% else %}
+      {% if demo_code %}
+        <div class="demo-box" style="margin-top:0;margin-bottom:1rem;">
+          <strong>Demo SNS Reset Code:</strong> <code>{{ demo_code }}</code>
+        </div>
+      {% endif %}
+      <form method="POST" action="{{ url_for('forgot_password') }}">
+        <input type="hidden" name="action" value="reset_password" />
+        <input type="hidden" name="email" value="{{ email_prefill }}" />
+        <div class="form-group">
+          <label>6-Digit Verification Code</label>
+          <input type="text" name="code" class="form-control" required placeholder="Enter code" />
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" name="new_password" class="form-control" required minlength="6" placeholder="New password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Update Password</button>
+      </form>
+    {% endif %}
+    <div style="margin-top:1rem;text-align:center;">
+      <a href="{{ url_for('login') }}" style="font-size:0.88rem;color:var(--muted);">&larr; Back to Login</a>
+    </div>
+
+  {% elif mode == 'profile' %}
+    <h1 style="font-size:1.45rem;margin-bottom:0.35rem;">User Profile</h1>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.25rem;">
+      Role: <span class="badge badge-gold">{{ user.role|upper }}</span> &bull; ID: <code>{{ user.user_id }}</code>
+    </p>
+    <form method="POST" action="{{ url_for('profile') }}">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" name="name" class="form-control" value="{{ user.name }}" required />
+      </div>
+      <div class="form-group">
+        <label>Email Address (Read-only)</label>
+        <input type="email" class="form-control" value="{{ user.email }}" disabled />
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="text" name="phone" class="form-control" value="{{ user.phone }}" />
+      </div>
+      <div class="form-group">
+        <label>Preferred City</label>
+        <select name="city" class="form-control">
+          {% for c in cities %}
+            <option value="{{ c }}" {% if user.city == c %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Save Profile Changes</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function fillDemo() {
+    document.getElementById("login-email").value = "user@moviemagic.com";
+    document.getElementById("login-pass").value = "User@123";
+  }
+</script>
+{% endblock %}

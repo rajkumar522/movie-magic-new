@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Select Seats — {{ movie.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .seat-layout-wrap {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .screen-arc {
+    width: 82%;
+    margin: 0.5rem auto 1.75rem;
+    text-align: center;
+    padding: 0.55rem;
+    border-top: 4px solid #38bdf8;
+    border-radius: 50% 50% 0 0 / 22px 22px 0 0;
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.22), transparent);
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: #bae6fd;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.45rem; }
+  .dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    display: inline-block;
+  }
+  .dot-avail { background: #16a34a; border: 1px solid #4ade80; }
+  .dot-sel { background: #dc2626; border: 1px solid #fca5a5; }
+  .dot-booked { background: #475569; border: 1px solid #64748b; }
+
+  .tier-divider {
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    margin: 1.1rem 0 0.55rem;
+    text-transform: uppercase;
+  }
+  .seat-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+  }
+  .row-lbl {
+    width: 24px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .aisle-gap { width: 16px; }
+
+  .seat-btn {
+    width: 36px;
+    height: 34px;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .seat-btn.available {
+    background: #16a34a;
+    border-color: #4ade80;
+    color: #ffffff;
+  }
+  .seat-btn.available:hover {
+    transform: scale(1.08);
+    background: #15803d;
+  }
+  .seat-btn.selected {
+    background: #dc2626;
+    border-color: #fecaca;
+    color: #ffffff;
+    transform: scale(1.06);
+    box-shadow: 0 0 12px rgba(220, 38, 38, 0.55);
+  }
+  .seat-btn.booked, .seat-btn.blocked {
+    background: #475569;
+    border-color: #64748b;
+    color: #cbd5e1;
+    cursor: not-allowed;
+    opacity: 0.72;
+  }
+
+  .summary-card { padding: 1.35rem; position: sticky; top: 84px; }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.92rem;
+    margin-bottom: 0.6rem;
+    color: #cbd5e1;
+  }
+  .summary-total {
+    border-top: 1px solid var(--border);
+    padding-top: 0.8rem;
+    margin-top: 0.8rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  @media (max-width: 960px) {
+    .seat-layout-wrap { grid-template-columns: 1fr; }
+    .seat-btn { width: 30px; height: 30px; font-size: 0.68rem; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.25rem;">
+  <div>
+    <div style="font-size:0.8rem;color:var(--muted);">STEP 2 OF 3 &bull; INTERACTIVE SEAT SELECTION</div>
+    <h1 style="font-size:1.5rem;">{{ movie.title }}</h1>
+    <p style="font-size:0.88rem;color:var(--muted);">
+      {{ theatre.name }} ({{ theatre.city }}) &bull; {{ screen.name if screen else 'Screen 1' }} &bull;
+      <strong>{{ show.show_date }} at {{ show.show_time }}</strong>
+    </p>
+  </div>
+  <div style="display:flex;gap:0.5rem;">
+    <button type="button" class="btn btn-secondary btn-sm" onclick="refreshSeats()">&#8635; Refresh Availability</button>
+    <a href="{{ url_for('select_theatre', movie_id=movie.movie_id) }}" class="btn btn-secondary btn-sm">Change Show</a>
+  </div>
+</div>
+
+<div class="seat-layout-wrap">
+  <section class="card" style="padding:1.5rem;overflow-x:auto;">
+    <div class="legend">
+      <div class="legend-item"><span class="dot dot-avail"></span> Available (Green)</div>
+      <div class="legend-item"><span class="dot dot-sel"></span> Selected (Red)</div>
+      <div class="legend-item"><span class="dot dot-booked"></span> Already Booked (Grey)</div>
+    </div>
+
+    <div class="screen-arc">ALL EYES THIS WAY &bull; SCREEN</div>
+
+    <div id="seat-map">
+      {% for rlabel in row_order %}
+        {% set rseats = rows.get(rlabel, []) %}
+        {% if rlabel == 'A' %}
+          <div class="tier-divider">Silver Class &mdash; ₹{{ show.prices.Silver|int }}</div>
+        {% elif rlabel == 'C' %}
+          <div class="tier-divider">Gold Class &mdash; ₹{{ show.prices.Gold|int }}</div>
+        {% elif rlabel == 'E' %}
+          <div class="tier-divider">Platinum Class &mdash; ₹{{ show.prices.Platinum|int }}</div>
+        {% endif %}
+
+        <div class="seat-row">
+          <span class="row-lbl">{{ rlabel }}</span>
+          {% for s in rseats %}
+            {% if loop.index == 6 %}<span class="aisle-gap"></span>{% endif %}
+            {% set st_class = 'available' if s.status == 'AVAILABLE' else 'booked' %}
+            <button
+              type="button"
+              class="seat-btn {{ st_class }}"
+              data-seat-id="{{ s.seat_id }}"
+              data-category="{{ s.category }}"
+              data-price="{{ s.price }}"
+              data-status="{{ s.status }}"
+              {% if s.status != 'AVAILABLE' %}disabled title="Already Booked / Unavailable"{% endif %}
+              onclick="toggleSeat(this)">
+              {{ s.seat_id }}
+            </button>
+          {% endfor %}
+          <span class="row-lbl">{{ rlabel }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <aside class="card summary-card">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">Booking Summary</h2>
+    <div class="summary-row"><span>Selected Seats</span><strong id="sum-seats">None</strong></div>
+    <div class="summary-row"><span>Ticket Count</span><strong id="sum-count">0</strong></div>
+    <div class="summary-row"><span>Ticket Subtotal</span><strong id="sum-sub">₹0.00</strong></div>
+    <div class="summary-row"><span>Convenience Fee (₹{{ convenience_fee|int }}/seat)</span><strong id="sum-fee">₹0.00</strong></div>
+    <div class="summary-row summary-total"><span>Total Payable</span><span id="sum-total" style="color:#fcd34d;">₹0.00</span></div>
+
+    <form method="POST" action="{{ url_for('checkout') }}" id="checkout-form" style="margin-top:1.25rem;">
+      <input type="hidden" name="show_id" value="{{ show.show_id }}" />
+      <input type="hidden" name="selected_seats" id="selected-seats-input" value="" />
+      <button type="submit" id="proceed-btn" class="btn btn-primary" style="width:100%;" disabled>
+        Proceed to Demo Payment
+      </button>
+    </form>
+    <p style="font-size:0.78rem;color:var(--muted);margin-top:0.75rem;text-align:center;">
+      Real-time seat sync active. Duplicate bookings are blocked atomically on confirmation.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const CONVENIENCE_FEE = {{ convenience_fee }};
+  const SHOW_ID = "{{ show.show_id }}";
+  const selected = new Map(); // seat_id -> { price, category }
+
+  function toggleSeat(btn) {
+    if (btn.dataset.status !== "AVAILABLE") return;
+    const sid = btn.dataset.seatId;
+    const price = parseFloat(btn.dataset.price);
+    if (selected.has(sid)) {
+      selected.delete(sid);
+      btn.classList.remove("selected");
+      btn.classList.add("available");
+    } else {
+      selected.set(sid, { price, category: btn.dataset.category });
+      btn.classList.remove("available");
+      btn.classList.add("selected");
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const ids = Array.from(selected.keys());
+    let sub = 0;
+    selected.forEach(v => { sub += v.price; });
+    const fee = ids.length * CONVENIENCE_FEE;
+    const total = sub + fee;
+
+    document.getElementById("sum-seats").textContent = ids.length ? ids.join(", ") : "None";
+    document.getElementById("sum-count").textContent = ids.length;
+    document.getElementById("sum-sub").textContent = "₹" + sub.toFixed(2);
+    document.getElementById("sum-fee").textContent = "₹" + fee.toFixed(2);
+    document.getElementById("sum-total").textContent = "₹" + total.toFixed(2);
+    document.getElementById("selected-seats-input").value = ids.join(",");
+    document.getElementById("proceed-btn").disabled = ids.length === 0;
+  }
+
+  async function refreshSeats() {
+    try {
+      const res = await fetch(`/api/shows/${SHOW_ID}/seats`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const seatMap = new Map(data.seats.map(s => [s.seat_id, s]));
+      document.querySelectorAll(".seat-btn").forEach(btn => {
+        const sid = btn.dataset.seatId;
+        const latest = seatMap.get(sid);
+        if (!latest) return;
+        btn.dataset.status = latest.status;
+        btn.dataset.price = latest.price;
+        if (latest.status !== "AVAILABLE") {
+          selected.delete(sid);
+          btn.className = "seat-btn booked";
+          btn.disabled = true;
+        } else {
+          btn.disabled = false;
+          if (!selected.has(sid)) {
+            btn.className = "seat-btn available";
+          }
+        }
+      });
+      updateSummary();
+    } catch (err) {
+      console.error("Seat refresh error:", err);
+    }
+  }
+
+  setInterval(refreshSeats, 15000);
+</script>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Demo Checkout — {{ movie.title }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .checkout-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .demo-banner {
+    padding: 0.9rem 1rem;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-size: 0.88rem;
+    margin-bottom: 1.25rem;
+  }
+  .pay-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    margin-bottom: 0.7rem;
+    cursor: pointer;
+  }
+  .pay-option:hover { border-color: var(--primary); }
+  .line-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.94rem;
+  }
+  @media (max-width: 820px) {
+    .checkout-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:1.25rem;">
+  <div style="font-size:0.8rem;color:var(--muted);">STEP 3 OF 3 &bull; BOOKING REVIEW &amp; DEMO PAYMENT</div>
+  <h1 style="font-size:1.55rem;">Review Your Booking</h1>
+</div>
+
+<div class="checkout-grid">
+  <section class="card" style="padding:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:1rem;">Order Summary</h2>
+    <div class="line-item"><span>Movie</span><strong>{{ movie.title }} ({{ movie.language }})</strong></div>
+    <div class="line-item"><span>Theatre</span><strong>{{ theatre.name }}, {{ theatre.city }}</strong></div>
+    <div class="line-item"><span>Screen</span><strong>{{ screen.name if screen else 'Screen 1' }}</strong></div>
+    <div class="line-item"><span>Date &amp; Showtime</span><strong>{{ show.show_date }} &bull; {{ show.show_time }}</strong></div>
+    <div class="line-item">
+      <span>Selected Seats ({{ selected_seats|length }})</span>
+      <strong>
+        {% for s in selected_seats %}
+          <span class="badge badge-gold">{{ s.seat_id }} ({{ s.category }})</span>
+        {% endfor %}
+      </strong>
+    </div>
+    <div class="line-item"><span>Ticket Subtotal</span><strong>₹{{ "%.2f"|format(subtotal) }}</strong></div>
+    <div class="line-item"><span>Convenience Fee</span><strong>₹{{ "%.2f"|format(convenience_fee) }}</strong></div>
+    <div class="line-item" style="border-bottom:none;font-size:1.2rem;padding-top:0.85rem;">
+      <span>Total Amount</span>
+      <strong style="color:#fcd34d;">₹{{ "%.2f"|format(total_amount) }}</strong>
+    </div>
+  </section>
+
+  <section class="card" style="padding:1.5rem;">
+    <h2 style="font-size:1.15rem;margin-bottom:0.85rem;">Demo Payment Gateway</h2>
+    <div class="demo-banner">
+      <strong>Test / Demo Mode Active:</strong> No real payment is processed and no real card details are collected.
+      Select a simulated payment method below to confirm your ticket.
+    </div>
+
+    <form method="POST" action="{{ url_for('confirm_booking') }}">
+      <input type="hidden" name="show_id" value="{{ show.show_id }}" />
+      <input type="hidden" name="selected_seats" value="{{ seat_csv }}" />
+
+      <label class="pay-option">
+        <input type="radio" name="demo_method" value="Demo UPI Instant" checked />
+        <div>
+          <strong>Demo UPI Instant</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">Simulates instant UPI approval (demo@moviemagic)</div>
+        </div>
+      </label>
+
+      <label class="pay-option">
+        <input type="radio" name="demo_method" value="Demo Movie Magic Wallet" />
+        <div>
+          <strong>Demo Movie Magic Wallet</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">Simulated wallet balance checkout</div>
+        </div>
+      </label>
+
+      <label class="pay-option">
+        <input type="radio" name="demo_method" value="Demo Test Voucher" />
+        <div>
+          <strong>Demo Test Pass / Voucher</strong>
+          <div style="font-size:0.8rem;color:var(--muted);">Instant sandbox confirmation without payment</div>
+        </div>
+      </label>
+
+      <div style="display:flex;gap:0.75rem;margin-top:1.25rem;">
+        <a href="{{ url_for('select_seats', show_id=show.show_id) }}" class="btn btn-secondary">Change Seats</a>
+        <button type="submit" class="btn btn-primary" style="flex:1;">
+          Confirm Demo Payment (₹{{ "%.2f"|format(total_amount) }})
+        </button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

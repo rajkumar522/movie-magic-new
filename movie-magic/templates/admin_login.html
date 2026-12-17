@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login — Movie Magic{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:440px;margin:2.5rem auto;padding:2rem;">
+  <span class="badge badge-gold" style="margin-bottom:0.75rem;">RESTRICTED ACCESS &bull; RBAC</span>
+  <h1 style="font-size:1.45rem;margin-bottom:0.35rem;">Admin Portal Login</h1>
+  <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.25rem;">
+    Only authorized administrators can manage movies, theatres, showtimes, pricing, and seats.
+  </p>
+
+  <form method="POST" action="{{ url_for('admin_login') }}">
+    <div class="form-group">
+      <label>Admin Email</label>
+      <input type="email" name="email" id="adm-email" class="form-control" required placeholder="admin@moviemagic.com" />
+    </div>
+    <div class="form-group">
+      <label>Admin Password</label>
+      <input type="password" name="password" id="adm-pass" class="form-control" required placeholder="Enter admin password" />
+    </div>
+    <button type="submit" class="btn btn-gold" style="width:100%;">Sign In to Admin Dashboard</button>
+  </form>
+
+  <div style="margin-top:1.15rem;padding:0.85rem;border-radius:10px;background:rgba(245,158,11,0.1);border:1px dashed rgba(245,158,11,0.35);font-size:0.82rem;color:#fde68a;">
+    <strong>Demo Admin:</strong> <code>admin@moviemagic.com</code> / <code>Admin@123</code>
+    <button type="button" class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" onclick="fillAdmin()">Auto-fill</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function fillAdmin() {
+    document.getElementById("adm-email").value = "admin@moviemagic.com";
+    document.getElementById("adm-pass").value = "Admin@123";
+  }
+</script>
+{% endblock %}
